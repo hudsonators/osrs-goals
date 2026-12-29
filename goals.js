@@ -8,7 +8,7 @@ window.GOALS = [
  {name:"Get 500 Corp KC", note:"", boss:["corporeal_beast"], target:500, done:false},
  {name:"Masori chaps (maybe)", note:"Sep 1 sheet: 215 KC done toward this.", boss:["tombs_of_amascut","tombs_of_amascut_expert"], count:{label:"ToA purples received", value:null}, done:false},
  {name:"Inquisitor’s hauberk", note:"Not reached before Raids 4.", boss:["phosanis_nightmare"], done:false},
- {name:"Torva full helm or 3,000 Nihil shards", note:"Either one finishes it.", boss:["nex"], count:{label:"Nihil shards received", value:null, target:3000}, done:false},
+ {name:"Torva full helm or 3,000 Nihil shards", note:"Either one finishes it.", boss:["nex"], count:{label:"Nihil shards received", value:2541, target:3000}, done:false},
  {name:"Stack elite, hard, medium and easy clues", note:"", done:false}
 ];
 window.HISTORY = [
