@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hvdsxn’s goal log</title>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1f1b15;--stone:#494034;--inset:#342d23;--hi:#736650;--lo:#15120d;--ink:#f1e7cc;--mute:#c4b594;--orange:#ff981f;--yellow:#ffe93d;--green:#48e848;--red:#ff7a68}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Alegreya Sans',system-ui,sans-serif}
+main{max-width:56rem;margin:auto;padding:1rem}
+.stone{background:var(--stone);border:3px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);padding:.8rem}
+h1,h2,h3{font-family:'Alegreya SC',Georgia,serif;color:var(--orange);text-shadow:2px 2px 0 #000;margin:0}
+h1{font-size:2.3rem}h3{margin:.8rem 0 .3rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.5rem;margin-top:.6rem}
+.tile{background:var(--inset);border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);padding:.4rem .6rem;display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}
+.tile b,.n{color:var(--yellow);text-shadow:1px 1px 0 #000;font-size:1.2rem}
+nav{display:flex;flex-wrap:wrap;gap:.3rem;margin:.8rem 0}
+button{font:700 1rem 'Alegreya Sans',sans-serif;color:var(--ink);background:var(--stone);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);padding:.4rem .9rem;cursor:pointer}
+button[aria-pressed=true]{background:#7a271c;color:var(--yellow)}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--yellow)}
+.goal{padding:.6rem 0;border-bottom:2px solid var(--lo)}.goal:last-child{border:0}
+.row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.2rem 1rem}
+.bar{height:.9rem;background:var(--lo);margin:.3rem 0}.bar i{display:block;height:100%;background:#2f9e2f}
+.m{color:var(--mute);margin:.2rem 0}.d{color:var(--green)}.x{color:var(--red)}
+summary{cursor:pointer;font-weight:700;padding:.4rem 0}ul{margin:.2rem 0 .6rem;padding-left:1.2rem}
+table{width:100%;border-collapse:collapse}td{padding:.3rem 0;border-bottom:1px solid var(--lo);text-align:right}td:first-child{text-align:left}
+</style></head><body><main>
+<header class="stone"><h1>hvdsxn’s goal log</h1><p class="m" id="status">Loading from Wise Old Man…</p><div class="stats" id="top"></div></header>
+<nav id="nav"></nav><section class="stone" id="view" aria-live="polite"></section>
+</main>
+<script src="goals.js"></script>
+<script>
+const API='https://api.wiseoldman.net/v2/players/hvdsxn',$=id=>document.getElementById(id);
+const SNAP={the_fractured_archive:885,chambers_of_xeric_challenge_mode:706,corporeal_beast:50,tombs_of_amascut:35,tombs_of_amascut_expert:629,phosanis_nightmare:1087,nex:1173};
+let P=null,tab='Goals',period='week',cache={};
+const num=n=>Math.round(n).toLocaleString();
+const title=k=>k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
+const tile=(a,b)=>`<div class="tile"><span>${a}</span><b>${b}</b></div>`;
+const data=()=>P&&P.latestSnapshot.data;
+const kc=k=>data()?Math.max(data().bosses[k]?.kills??0,0):SNAP[k]??0;
+const table=rows=>rows.length?`<table>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`:'<p class="m">Nothing tracked in this period.</p>';
+const views={
+Goals:()=>GOALS.map(g=>{const n=g.boss?g.boss.reduce((s,k)=>s+kc(k),0):null,pct=g.done?100:g.target?Math.min(n/g.target*100,100):null;
+return `<div class="goal"><div class="row"><strong class="${g.done?'d':''}">${g.done?'✓ ':''}${g.name}</strong><span class="n">${n===null?'':num(n)+(g.target?' / '+num(g.target):'')+' KC'}</span></div>${pct===null?'':`<div class="bar" role="img" aria-label="${Math.floor(pct)}% complete"><i style="width:${pct}%"></i></div>`}<p class="m">${g.note}</p></div>`}).join(''),
+Gains:()=>{const list=['week','month','year'];if(new Date()>=new Date(2027,0,1))list.push('2027');
+let h='<nav>'+list.map(p=>`<button data-p="${p}" aria-pressed="${p===period}">${p==='2027'?'2027 so far':'Past '+p}</button>`).join('')+'</nav>';
+const G=cache[period];if(!G){load(period);return h+'<p class="m">Loading gains…</p>'}if(G.error)return h+'<p class="x">Couldn’t load gains. Pick the period again to retry.</p>';
+const top=(o,f)=>Object.entries(o).filter(([k,v])=>k!=='overall'&&f(v)>0).sort((a,b)=>f(b[1])-f(a[1])).slice(0,10).map(([k,v])=>[title(k),'+'+num(f(v))]);
+const c=G.data.computed;
+return h+`<div class="stats">${tile('XP','+'+num(G.data.skills.overall.experience.gained))}${tile('EHP','+'+c.ehp.value.gained.toFixed(1))}${tile('EHB','+'+c.ehb.value.gained.toFixed(1))}</div><h3>Skill XP</h3>${table(top(G.data.skills,v=>v.experience.gained))}<h3>Boss KC</h3>${table(top(G.data.bosses,v=>v.kills.gained))}`},
+Skills:()=>data()?'<div class="stats">'+Object.entries(data().skills).filter(([k])=>k!=='overall').map(([k,v])=>`<div class="tile" title="${num(v.experience)} XP"><span>${title(k)}<br><small class="m">${(v.experience/1e6).toFixed(1)}m</small></span><b>${v.level}</b></div>`).join('')+'</div>':'<p class="m">Skills appear once Wise Old Man loads.</p>',
+Bosses:()=>data()?table(Object.entries(data().bosses).filter(([,v])=>v.kills>0).sort((a,b)=>b[1].ehb-a[1].ehb).map(([k,v])=>[title(k),num(v.kills)+' KC',v.ehb.toFixed(1)+' EHB'])):'<p class="m">Bosses appear once Wise Old Man loads.</p>',
+History:()=>HISTORY.map((s,i)=>{const li=(a,c,l)=>a.map(v=>`<li class="${c}">${l}${v}</li>`).join('');return `<details${i?'':' open'}><summary>${s.title}</summary><ul>${li(s.done,'d','Done: ')}${li(s.missed,'x','Missed: ')}${li(s.also,'','')}</ul></details>`}).join('')
+};
+function draw(){
+$('nav').innerHTML=Object.keys(views).map(t=>`<button data-t="${t}" aria-pressed="${t===tab}">${t}</button>`).join('');
+$('view').innerHTML=window.GOALS?views[tab]():'<p class="x">goals.js didn’t load. Upload it next to index.html and check for a missing quote or comma.</p>';
+$('top').innerHTML=P?tile('Combat',P.combatLevel)+tile('Total level',num(data().skills.overall.level))+tile('Total XP',(P.exp/1e6).toFixed(1)+'m')+tile('EHP',num(P.ehp))+tile('EHB',num(P.ehb)):'';
+}
+async function get(u){const r=await fetch(u);if(!r.ok)throw 0;return r.json()}
+async function load(p){if(cache[p]===null)return;cache[p]=null;
+const q=p==='2027'?`startDate=${new Date(2027,0,1).toISOString()}&endDate=${new Date().toISOString()}`:'period='+p;
+try{cache[p]=await get(API+'/gained?'+q)}catch(e){cache[p]={error:true}}
+if(tab==='Gains')draw()}
+async function live(){try{P=await get(API);cache={};$('status').textContent='Live. Profile last updated '+new Date(P.updatedAt).toLocaleString()+'.'}
+catch(e){$('status').textContent='Couldn’t reach Wise Old Man. Goal counts may be older. Reload to try again.'}draw()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.t)tab=b.dataset.t;if(b.dataset.p){period=b.dataset.p;if(cache[period]?.error)delete cache[period]}draw()});
+draw();live();setInterval(live,9e5);
+</script></body></html>
