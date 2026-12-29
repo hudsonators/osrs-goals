@@ -24,6 +24,9 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--yellow)}
 .m{color:var(--mute);margin:.2rem 0}.d{color:var(--green)}.x{color:var(--red)}
 summary{cursor:pointer;font-weight:700;padding:.4rem 0}ul{margin:.2rem 0 .6rem;padding-left:1.2rem}
 table{width:100%;border-collapse:collapse}td{padding:.3rem 0;border-bottom:1px solid var(--lo);text-align:right}td:first-child{text-align:left}
+@font-face{font-family:'RuneScape';src:url('runescape.ttf') format('truetype');font-weight:700;font-display:swap}
+h1,h2,h3,.tile b,.n,nav button,summary,.goal strong{font-family:'RuneScape','Alegreya SC',Georgia,serif;font-weight:700;-webkit-font-smoothing:none}
+h1{font-size:3rem}h3{font-size:2rem}.tile b,.n{font-size:1.5rem}nav button,summary,.goal strong{font-size:1.25rem}
 </style></head><body><main>
 <header class="stone"><h1>hvdsxn’s goal log</h1><p class="m" id="status">Loading from Wise Old Man…</p><div class="stats" id="top"></div></header>
 <nav id="nav"></nav><section class="stone" id="view" aria-live="polite"></section>
@@ -39,9 +42,11 @@ const tile=(a,b)=>`<div class="tile"><span>${a}</span><b>${b}</b></div>`;
 const data=()=>P&&P.latestSnapshot.data;
 const kc=k=>data()?Math.max(data().bosses[k]?.kills??0,0):SNAP[k]??0;
 const table=rows=>rows.length?`<table>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`:'<p class="m">Nothing tracked in this period.</p>';
+function countRow(c){const has=typeof c.value==='number';
+return `<div class="row"><span>${c.label}</span><span class="n">${has?num(c.value):'not entered'}${c.target?' / '+num(c.target):''}</span></div>`+(c.target&&has?`<div class="bar" role="img" aria-label="${c.label}"><i style="width:${Math.min(c.value/c.target*100,100)}%"></i></div>`:'')}
 const views={
 Goals:()=>GOALS.map(g=>{const n=g.boss?g.boss.reduce((s,k)=>s+kc(k),0):null,pct=g.done?100:g.target?Math.min(n/g.target*100,100):null;
-return `<div class="goal"><div class="row"><strong class="${g.done?'d':''}">${g.done?'✓ ':''}${g.name}</strong><span class="n">${n===null?'':num(n)+(g.target?' / '+num(g.target):'')+' KC'}</span></div>${pct===null?'':`<div class="bar" role="img" aria-label="${Math.floor(pct)}% complete"><i style="width:${pct}%"></i></div>`}<p class="m">${g.note}</p></div>`}).join(''),
+return `<div class="goal"><div class="row"><strong class="${g.done?'d':''}">${g.done?'✓ ':''}${g.name}</strong><span class="n">${n===null?'':num(n)+(g.target?' / '+num(g.target):'')+' KC'}</span></div>${pct===null?'':`<div class="bar" role="img" aria-label="${Math.floor(pct)}% complete"><i style="width:${pct}%"></i></div>`}${g.count?countRow(g.count):''}<p class="m">${g.note}</p></div>`}).join(''),
 Gains:()=>{const list=['week','month','year'];if(new Date()>=new Date(2027,0,1))list.push('2027');
 let h='<nav>'+list.map(p=>`<button data-p="${p}" aria-pressed="${p===period}">${p==='2027'?'2027 so far':'Past '+p}</button>`).join('')+'</nav>';
 const G=cache[period];if(!G){load(period);return h+'<p class="m">Loading gains…</p>'}if(G.error)return h+'<p class="x">Couldn’t load gains. Pick the period again to retry.</p>';
@@ -66,5 +71,12 @@ async function live(){try{P=await get(API);cache={};$('status').textContent='Liv
 catch(e){$('status').textContent='Couldn’t reach Wise Old Man. Goal counts may be older. Reload to try again.'}draw()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 if(b.dataset.t)tab=b.dataset.t;if(b.dataset.p){period=b.dataset.p;if(cache[period]?.error)delete cache[period]}draw()});
-draw();live();setInterval(live,9e5);
+// Nihil shard count from the TempleOSRS collection log. Keeps the goals.js value if this fails.
+const TEMPLE='https://templeosrs.com/api/collection-log/player_collection_log.php?player=Hvdsxn&categories=nex&includenames=1';
+function findCount(o,key=''){if(!o||typeof o!=='object')return null;
+if(/nihil[ _]?shard/i.test(o.name||o.item_name||key)&&o.count!=null)return Number(o.count);
+for(const[k,v]of Object.entries(o)){const n=findCount(v,k);if(n!==null)return n}return null}
+async function temple(){try{const n=findCount((await get(TEMPLE)).data);if(!Number.isFinite(n))return;
+const g=(window.GOALS||[]).find(g=>g.count&&/nihil/i.test(g.count.label));if(g){g.count.value=n;draw()}}catch(e){console.warn('TempleOSRS request failed',e)}}
+draw();live();temple();setInterval(live,9e5);
 </script></body></html>
