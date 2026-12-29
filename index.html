@@ -52,7 +52,7 @@ let h='<nav>'+list.map(p=>`<button data-p="${p}" aria-pressed="${p===period}">${
 const G=cache[period];if(!G){load(period);return h+'<p class="m">Loading gains…</p>'}if(G.error)return h+'<p class="x">Couldn’t load gains. Pick the period again to retry.</p>';
 const top=(o,f)=>Object.entries(o).filter(([k,v])=>k!=='overall'&&f(v)>0).sort((a,b)=>f(b[1])-f(a[1])).slice(0,10).map(([k,v])=>[title(k),'+'+num(f(v))]);
 const c=G.data.computed;
-return h+`<div class="stats">${tile('XP','+'+num(G.data.skills.overall.experience.gained))}${tile('EHP','+'+c.ehp.value.gained.toFixed(1))}${tile('EHB','+'+c.ehb.value.gained.toFixed(1))}</div><h3>Skill XP</h3>${table(top(G.data.skills,v=>v.experience.gained))}<h3>Boss KC</h3>${table(top(G.data.bosses,v=>v.kills.gained))}`},
+return h+`<div class="stats">${tile('XP','+'+num(G.data.skills.overall.experience.gained))}${tile('EHP','+'+c.ehp.value.gained.toFixed(1))}${tile('EHB','+'+c.ehb.value.gained.toFixed(1))}</div><h3>Boss KC</h3>${table(top(G.data.bosses,v=>v.kills.gained))}<h3>Skill XP</h3>${table(top(G.data.skills,v=>v.experience.gained))}`},
 Skills:()=>data()?'<div class="stats">'+Object.entries(data().skills).filter(([k])=>k!=='overall').map(([k,v])=>`<div class="tile" title="${num(v.experience)} XP"><span>${title(k)}<br><small class="m">${(v.experience/1e6).toFixed(1)}m</small></span><b>${v.level}</b></div>`).join('')+'</div>':'<p class="m">Skills appear once Wise Old Man loads.</p>',
 Bosses:()=>data()?table(Object.entries(data().bosses).filter(([,v])=>v.kills>0).sort((a,b)=>b[1].ehb-a[1].ehb).map(([k,v])=>[title(k),num(v.kills)+' KC',v.ehb.toFixed(1)+' EHB'])):'<p class="m">Bosses appear once Wise Old Man loads.</p>',
 History:()=>HISTORY.map((s,i)=>{const li=(a,c,l)=>a.map(v=>`<li class="${c}">${l}${v}</li>`).join('');return `<details${i?'':' open'}><summary>${s.title}</summary><ul>${li(s.done,'d','Done: ')}${li(s.missed,'x','Missed: ')}${li(s.also,'','')}</ul></details>`}).join('')
@@ -71,12 +71,10 @@ async function live(){try{P=await get(API);cache={};$('status').textContent='Liv
 catch(e){$('status').textContent='Couldn’t reach Wise Old Man. Goal counts may be older. Reload to try again.'}draw()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 if(b.dataset.t)tab=b.dataset.t;if(b.dataset.p){period=b.dataset.p;if(cache[period]?.error)delete cache[period]}draw()});
-// Nihil shard count from the TempleOSRS collection log. Keeps the goals.js value if this fails.
-const TEMPLE='https://templeosrs.com/api/collection-log/player_collection_log.php?player=Hvdsxn&categories=nex&includenames=1';
-function findCount(o,key=''){if(!o||typeof o!=='object')return null;
-if(/nihil[ _]?shard/i.test(o.name||o.item_name||key)&&o.count!=null)return Number(o.count);
-for(const[k,v]of Object.entries(o)){const n=findCount(v,k);if(n!==null)return n}return null}
-async function temple(){try{const n=findCount((await get(TEMPLE)).data);if(!Number.isFinite(n))return;
-const g=(window.GOALS||[]).find(g=>g.count&&/nihil/i.test(g.count.label));if(g){g.count.value=n;draw()}}catch(e){console.warn('TempleOSRS request failed',e)}}
+// Purple and shard counts from the TempleOSRS collection log. Keeps the goals.js values if this fails.
+const TEMPLE='https://templeosrs.com/api/collection-log/player_collection_log.php?player=Hvdsxn&categories=the_fractured_archive,tombs_of_amascut,nex&includenames=1';
+function total(data,names){return Object.values(data.items).flat().filter(i=>names.includes(i.name.replace(' (uncharged)',''))).reduce((s,i)=>s+Number(i.count),0)}
+async function temple(){try{const{data}=await get(TEMPLE);
+for(const g of window.GOALS||[]){if(!g.count?.items)continue;const n=total(data,g.count.items);if(n>0)g.count.value=n}draw()}catch(e){console.warn('TempleOSRS request failed',e)}}
 draw();live();temple();setInterval(live,9e5);
 </script></body></html>
