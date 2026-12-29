@@ -6,7 +6,7 @@ window.GOALS = [
  {name:"Obligator or 2,000 TFA KC", note:"4 of 5 uniques logged, only the Obligator missing.", boss:["the_fractured_archive"], target:2000, count:{label:"TFA purples received", value:20, items:["Ascension crossbows","Zorya's tome","Rondache","Horn of Bran","Obligator"]}, done:false},
  {name:"CM capes", note:"Next is the Sentinel’s cape.", boss:["chambers_of_xeric_challenge_mode"], target:1000, done:false},
  {name:"Get 500 Corp KC", note:"", boss:["corporeal_beast"], target:500, done:false},
- {name:"Masori chaps (maybe)", note:"Sep 1 sheet: 215 KC done toward this.", boss:["tombs_of_amascut","tombs_of_amascut_expert"], count:{label:"ToA purples received", value:44, items:["Osmumten's fang","Lightbearer","Elidinis' ward","Masori mask","Masori body","Masori chaps","Tumeken's shadow"]}, done:false},
+ {name:"Masori chaps (maybe) or 67 ToA purples", note:"Either one finishes it.", boss:["tombs_of_amascut","tombs_of_amascut_expert"], count:{label:"ToA purples received", value:44, target:67, items:["Osmumten's fang","Lightbearer","Elidinis' ward","Masori mask","Masori body","Masori chaps","Tumeken's shadow"]}, done:false},
  {name:"Inquisitor’s hauberk or 2,000 Phosani KC", note:"Either one finishes it.", boss:["phosanis_nightmare"], target:2000, done:false},
  {name:"Torva platebody or 5,000 Nihil shards", note:"Either one finishes it.", boss:["nex"], count:{label:"Nihil shards received", value:2541, target:5000, items:["Nihil shard"]}, done:false},
  {name:"Stack elite, hard, medium and easy clues", note:"", done:false}
